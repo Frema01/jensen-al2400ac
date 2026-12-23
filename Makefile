@@ -6,6 +6,7 @@
 #   make qemu-test  the whole firmware in QEMU: all modes, upgrade, rescue
 #   make uboot-test the images in the stock bootloader's own code; needs a
 #                   flash backup: UBOOT=mtd0.bin FLASH=flash.bin
+#   make source     everything the firmware is built from, in one file
 #
 #   make SSH_KEY=~/.ssh/id_ed25519.pub
 #                   builds in a public key that may log in with SSH
@@ -19,7 +20,7 @@ BUILD ?= $(CURDIR)/build
 SSH_KEY ?=
 export ZIG UPSTREAM BUILD SSH_KEY
 
-.PHONY: all kernel-device kernel-ram kernel-qemu userspace rootfs image ram test qemu-test uboot-test clean
+.PHONY: all kernel-device kernel-ram kernel-qemu userspace rootfs image ram test qemu-test uboot-test source clean
 
 all: image
 
@@ -58,6 +59,9 @@ qemu-test: image kernel-qemu
 
 uboot-test:
 	sh test/uboot/run.sh "$(UBOOT)" "$(FLASH)"
+
+source:
+	sh scripts/source-package.sh
 
 clean:
 	rm -rf $(BUILD) .zig-cache

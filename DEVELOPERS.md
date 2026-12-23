@@ -15,7 +15,11 @@ sudo apt install build-essential gcc-mipsel-linux-gnu binutils-mipsel-linux-gnu 
 make ZIG=/path/to/zig UPSTREAM=/path/to/sources
 ```
 
-`UPSTREAM` holds these, unpacked:
+The easy way is the file `jensen-al2400ac-0.4.0-source.tar` in the
+[release](https://github.com/Frema01/jensen-al2400ac/releases/tag/v0.4.0). It has
+all the sources. Unpack it and run `sh build.sh /path/to/zig`.
+
+Otherwise, `UPSTREAM` holds these, unpacked:
 
 - [linux-6.12.123](https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.123.tar.xz)
 - `openwrt-25.12-ramips`: `target/linux/ramips` from OpenWrt 25.12, commit `28b2ec11ef18`
@@ -29,7 +33,8 @@ The firmware of the 5 GHz radio, `mediatek/mt7610e.bin`, comes from the package
 `linux-firmware`. Its license does not allow it inside the kernel, so it is in the
 root file system. The RAM image is all kernel and does without it.
 
-`make ram` builds the RAM image. `make SSH_KEY=~/.ssh/id_ed25519.pub` builds in
+`make source` packs all of this into one file for a release. `make ram` builds the
+RAM image. `make SSH_KEY=~/.ssh/id_ed25519.pub` builds in
 your own key; do not share such an image.
 
 ## Tests

@@ -156,6 +156,7 @@ See [DEVELOPERS.md](DEVELOPERS.md) for building, tests, hardware and flash layou
 
 ## License
 
-GPL-2.0, see `LICENSE`. The programs it is built with have their own licenses. The
-file for the 5 GHz radio, `mt7610e.bin`, is from MediaTek and comes from
-[linux-firmware](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/).
+GPL-2.0, see [LICENSE](LICENSE). The programs it is built with have their own
+licenses, see [licenses](licenses/README.md). The source code of everything is in
+`jensen-al2400ac-0.4.0-source.tar` in the
+[release](https://github.com/Frema01/jensen-al2400ac/releases/tag/v0.4.0).
