@@ -1,0 +1,59 @@
+From: Jensen firmware project
+Subject: [PATCH] wifi: rt2x00: rt2800soc: read the EEPROM from an nvmem cell
+
+MT7620 boards keep the WMAC calibration data in SPI flash, which is not
+mapped at 0x1F040000. Read the "eeprom" nvmem cell when the device tree
+provides one and keep the old memory-mapped read as a fallback.
+---
+diff -ruN a/drivers/net/wireless/ralink/rt2x00/rt2800soc.c b/drivers/net/wireless/ralink/rt2x00/rt2800soc.c
+--- a/drivers/net/wireless/ralink/rt2x00/rt2800soc.c	2026-12-21 16:00:20.606002544 +0000
++++ b/drivers/net/wireless/ralink/rt2x00/rt2800soc.c	2026-12-21 16:00:20.618002544 +0000
+@@ -18,6 +18,9 @@
+ #include <linux/init.h>
+ #include <linux/kernel.h>
+ #include <linux/module.h>
++#include <linux/nvmem-consumer.h>
++#include <linux/of.h>
++#include <linux/slab.h>
+ #include <linux/platform_device.h>
+ 
+ #include "rt2x00.h"
+@@ -90,9 +93,37 @@
+ 	return retval;
+ }
+ 
++static int rt2800soc_read_eeprom_nvmem(struct rt2x00_dev *rt2x00dev)
++{
++	struct nvmem_cell *cell;
++	void *data;
++	size_t len;
++
++	cell = of_nvmem_cell_get(rt2x00dev->dev->of_node, "eeprom");
++	if (IS_ERR(cell))
++		return PTR_ERR(cell);
++
++	data = nvmem_cell_read(cell, &len);
++	nvmem_cell_put(cell);
++	if (IS_ERR(data))
++		return PTR_ERR(data);
++
++	memcpy(rt2x00dev->eeprom, data, min_t(size_t, len, EEPROM_SIZE));
++	kfree(data);
++	return 0;
++}
++
+ static int rt2800soc_read_eeprom(struct rt2x00_dev *rt2x00dev)
+ {
+-	void __iomem *base_addr = ioremap(0x1F040000, EEPROM_SIZE);
++	void __iomem *base_addr;
++	int ret;
++
++	/* SPI flash on MT7620 is not mapped at 0x1F040000; use the nvmem cell. */
++	ret = rt2800soc_read_eeprom_nvmem(rt2x00dev);
++	if (ret != -ENOENT)
++		return ret;
++
++	base_addr = ioremap(0x1F040000, EEPROM_SIZE);
+ 
+ 	if (!base_addr)
+ 		return -ENOMEM;

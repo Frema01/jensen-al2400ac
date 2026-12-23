@@ -1,0 +1,13 @@
+# Welcome and prompt for an SSH login. Commands sent over SSH do not read this.
+read -r firmware < /etc/jensen-release
+read -r _ _ linux _ < /proc/version
+echo "
+  JENSEN AL2400AC
+  Firmware $firmware, Linux $linux
+  Author: Fredrik Hallem
+
+  jensen status    show status
+  jensen           show all commands
+"
+unset firmware linux
+PS1='$PWD # '

@@ -1,0 +1,19 @@
+From: Jensen firmware project
+Subject: [PATCH] wifi: rt2x00: allow an access point next to a station
+
+The list of interface combinations only had access points, so mac80211
+refused to start one while the radio was connected to a router. Repeater mode
+on 2.4 GHz needs both. The hardware takes up to eight addresses that differ in
+the last three bits.
+---
+--- a/drivers/net/wireless/ralink/rt2x00/rt2x00dev.c
++++ b/drivers/net/wireless/ralink/rt2x00/rt2x00dev.c
+@@ -1330,7 +1330,7 @@
+ 	 */
+ 	if_limit = &rt2x00dev->if_limits_ap;
+ 	if_limit->max = rt2x00dev->ops->max_ap_intf;
+-	if_limit->types = BIT(NL80211_IFTYPE_AP);
++	if_limit->types = BIT(NL80211_IFTYPE_AP) | BIT(NL80211_IFTYPE_STATION);
+ #ifdef CONFIG_MAC80211_MESH
+ 	if_limit->types |= BIT(NL80211_IFTYPE_MESH_POINT);
+ #endif

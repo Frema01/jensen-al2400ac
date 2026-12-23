@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+/*
+ * Device tree of the RAM image, which the bootloader starts without writing
+ * the flash. The root file system is inside the kernel. On a router with the
+ * stock firmware the settings partition is part of that firmware, so it is
+ * read-only here.
+ */
+
+#include "jensen-al2400ac.dts"
+
+/ {
+	chosen {
+		bootargs = "console=ttyS0,57600 panic=5 jensen.ram=1";
+	};
+};
+
+&settings {
+	read-only;
+};

@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+/*
+ * Jensen AirLink AL2400AC (stock model EW7336RPC, Edimax image ID RN67).
+ * MT7620A, MT7610E, 32 MiB RAM, 4 MiB SPI NOR flash, one Ethernet port.
+ *
+ * GPIO numbers come from the stock FUNCTION_SCRIPT and were checked against
+ * the stock kernel's /proc/MODE_SW and /proc/RESET_BUTTON handlers.
+ */
+
+/dts-v1/;
+
+#include "mt7620a.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	compatible = "jensen,al2400ac", "ralink,mt7620a-soc";
+	model = "Jensen AirLink AL2400AC";
+
+	chosen {
+		/*
+		 * /init in the kernel's own file system checks the root file
+		 * system in flash and mounts it. After a panic the board restarts,
+		 * and the start log leads to rescue mode if that keeps happening.
+		 */
+		bootargs = "console=ttyS0,57600 panic=5";
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			gpios = <&gpio1 1 GPIO_ACTIVE_LOW>;		/* GPIO 25 */
+			linux,code = <KEY_RESTART>;
+			debounce-interval = <60>;
+		};
+
+		/*
+		 * Three-position mode switch. Stock values: GPIO 63 alone is AP,
+		 * GPIO 31 alone is client and both are repeater. The switch codes
+		 * are arbitrary; jensen reads them with EVIOCGSW.
+		 */
+		mode-a {
+			label = "mode-gpio31";
+			gpios = <&gpio1 7 GPIO_ACTIVE_HIGH>;		/* GPIO 31 */
+			linux,input-type = <EV_SW>;
+			linux,code = <0>;
+			debounce-interval = <60>;
+		};
+
+		mode-b {
+			label = "mode-gpio63";
+			gpios = <&gpio2 23 GPIO_ACTIVE_HIGH>;		/* GPIO 63 */
+			linux,input-type = <EV_SW>;
+			linux,code = <1>;
+			debounce-interval = <60>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		power {
+			function = LED_FUNCTION_POWER;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 9 GPIO_ACTIVE_LOW>;		/* GPIO 33 */
+			default-state = "on";
+		};
+
+		lan {
+			function = LED_FUNCTION_LAN;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 5 GPIO_ACTIVE_LOW>;		/* GPIO 29 */
+		};
+
+		wps {
+			function = LED_FUNCTION_WPS;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 4 GPIO_ACTIVE_LOW>;		/* GPIO 28 */
+		};
+
+		wlan2g {
+			function = LED_FUNCTION_WLAN_2GHZ;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;		/* GPIO 27 */
+		};
+
+		wlan5g {
+			function = LED_FUNCTION_WLAN_5GHZ;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 0 GPIO_ACTIVE_LOW>;		/* GPIO 24 */
+		};
+
+		wlan {
+			function = LED_FUNCTION_WLAN;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 8 GPIO_ACTIVE_LOW>;		/* GPIO 32 */
+		};
+	};
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&state_default {
+	gpio {
+		/* GPIO 24-35 (rgmii1) and GPIO 60-71 (rgmii2); no external PHY. */
+		groups = "rgmii1", "rgmii2";
+		function = "gpio";
+	};
+};
+
+&spi0 {
+	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/* mtd0-mtd3: stock layout, never written. */
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x30000>;
+				read-only;
+			};
+
+			partition@30000 {
+				label = "u-boot-env";
+				reg = <0x30000 0x10000>;
+				read-only;
+			};
+
+			factory: partition@40000 {
+				label = "factory";
+				reg = <0x40000 0x10000>;
+				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					eeprom_factory_0: eeprom@0 {
+						reg = <0x0 0x200>;
+					};
+
+					eeprom_factory_8000: eeprom@8000 {
+						reg = <0x8000 0x200>;
+					};
+
+					macaddr_factory_4: macaddr@4 {
+						reg = <0x4 0x6>;
+					};
+
+					macaddr_factory_8004: macaddr@8004 {
+						reg = <0x8004 0x6>;
+					};
+				};
+			};
+
+			partition@50000 {
+				label = "cimage";
+				reg = <0x50000 0x20000>;
+				read-only;
+			};
+
+			/*
+			 * mtd4: everything an upgrade may write. Own images start with
+			 * the CSYS header and uImage kernel, keep the root file system
+			 * at offset 0x250000 and end below the configuration slots.
+			 * The stock image is larger, so the partition reaches the end
+			 * of flash to allow going back to it.
+			 */
+			partition@70000 {
+				label = "firmware";
+				reg = <0x70000 0x390000>;
+			};
+
+			/* mtd5: SquashFS root file system. */
+			partition@2c0000 {
+				label = "rootfs";
+				reg = <0x2c0000 0x120000>;
+				read-only;
+			};
+
+			/* mtd6: two 64 KiB configuration slots. */
+			settings: partition@3e0000 {
+				label = "jensen-config";
+				reg = <0x3e0000 0x20000>;
+			};
+		};
+	};
+};
+
+&ethernet {
+	pinctrl-names = "default";
+	pinctrl-0 = <&ephy_pins>;
+
+	nvmem-cells = <&macaddr_factory_4>;
+	nvmem-cell-names = "mac-address";
+
+	mediatek,portmap = "llllw";
+};
+
+&wmac {
+	nvmem-cells = <&eeprom_factory_0>, <&macaddr_factory_4>;
+	nvmem-cell-names = "eeprom", "mac-address";
+};
+
+&pcie {
+	status = "okay";
+};
+
+&pcie0 {
+	wifi@0,0 {
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+		ieee80211-freq-limit = <5000000 6000000>;
+		nvmem-cells = <&eeprom_factory_8000>, <&macaddr_factory_8004>;
+		nvmem-cell-names = "eeprom", "mac-address";
+	};
+};

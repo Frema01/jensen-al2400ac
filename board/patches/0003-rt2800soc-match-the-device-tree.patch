@@ -1,0 +1,26 @@
+From: Jensen firmware project
+Subject: [PATCH] wifi: rt2x00: rt2800soc: match the device tree node
+
+The driver only matched a platform device named "rt2800_wmac". Devices made
+from the device tree are named after their address (10180000.wmac), so the
+2.4 GHz radio of the MT7620 was never bound.
+---
+--- a/drivers/net/wireless/ralink/rt2x00/rt2800soc.c	2026-12-22 21:30:05.169001946 +0000
++++ b/drivers/net/wireless/ralink/rt2x00/rt2800soc.c	2026-12-22 21:30:05.179001946 +0000
+@@ -274,9 +274,16 @@
+ 	return rt2x00soc_probe(pdev, &rt2800soc_ops);
+ }
+ 
++static const struct of_device_id rt2800soc_of_match[] = {
++	{ .compatible = "ralink,rt2880-wifi" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, rt2800soc_of_match);
++
+ static struct platform_driver rt2800soc_driver = {
+ 	.driver		= {
+ 		.name		= "rt2800_wmac",
++		.of_match_table	= rt2800soc_of_match,
+ 		.mod_name	= KBUILD_MODNAME,
+ 	},
+ 	.probe		= rt2800soc_probe,

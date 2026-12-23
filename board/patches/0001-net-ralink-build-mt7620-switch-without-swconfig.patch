@@ -1,0 +1,34 @@
+From: Jensen firmware project
+Subject: [PATCH] net: ralink: build the MT7620 switch without swconfig
+
+The MT7620 embedded switch forwards between all ports after reset. A
+single-port board needs no VLAN setup, so build gsw_mt7620 without the
+swconfig-based mt7530 driver when swconfig is not available.
+---
+diff -ruN a/drivers/net/ethernet/ralink/Makefile b/drivers/net/ethernet/ralink/Makefile
+--- a/drivers/net/ethernet/ralink/Makefile	2026-12-21 16:00:20.602002544 +0000
++++ b/drivers/net/ethernet/ralink/Makefile	2026-12-21 16:00:20.617002544 +0000
+@@ -14,5 +14,8 @@
+ ralink-eth-$(CONFIG_NET_RALINK_MT7620)	+= soc_mt7620.o
+ 
+ obj-$(CONFIG_NET_RALINK_ESW_RT3050)		+= esw_rt3050.o
+-obj-$(CONFIG_NET_RALINK_GSW_MT7620)		+= gsw_mt7620.o mt7530.o
++obj-$(CONFIG_NET_RALINK_GSW_MT7620)		+= gsw_mt7620.o
++ifdef CONFIG_SWCONFIG
++obj-$(CONFIG_NET_RALINK_GSW_MT7620)		+= mt7530.o
++endif
+ obj-$(CONFIG_NET_RALINK_SOC)			+= ralink-eth.o
+diff -ruN a/drivers/net/ethernet/ralink/soc_mt7620.c b/drivers/net/ethernet/ralink/soc_mt7620.c
+--- a/drivers/net/ethernet/ralink/soc_mt7620.c	2026-12-21 16:00:20.604002544 +0000
++++ b/drivers/net/ethernet/ralink/soc_mt7620.c	2026-12-21 16:00:20.617002544 +0000
+@@ -82,6 +82,10 @@
+ 	struct mt7620_gsw *gsw = (struct mt7620_gsw *) priv->soc->swpriv;
+ 	u32 val;
+ 
++	/* Without swconfig the switch keeps its reset state: all ports forward. */
++	if (!IS_ENABLED(CONFIG_SWCONFIG))
++		return 0;
++
+ 	/* is the mt7530 internal or external */
+ 	if (priv->mii_bus && mdiobus_get_phy(priv->mii_bus, 0x1f)) {
+ 		mt7530_probe(priv->dev, gsw->base, NULL, 0);

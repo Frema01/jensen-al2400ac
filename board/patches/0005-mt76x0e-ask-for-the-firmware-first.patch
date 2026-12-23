@@ -1,0 +1,35 @@
+From: Jensen firmware project
+Subject: [PATCH] wifi: mt76x0e: ask for the firmware before touching the chip
+
+The firmware of the MT7610E may not be part of the kernel, so it lies in the
+root file system. The driver starts long before that is mounted. It now looks
+for the file first and leaves the chip alone when it is not there. init starts
+the driver again later through /sys/bus/pci/drivers_probe.
+---
+--- a/drivers/net/wireless/mediatek/mt76/mt76x0/pci.c
++++ b/drivers/net/wireless/mediatek/mt76/mt76x0/pci.c
+@@ -4,6 +4,7 @@
+  */
+ 
+ #include <linux/kernel.h>
++#include <linux/firmware.h>
+ #include <linux/module.h>
+ #include <linux/pci.h>
+ 
+@@ -169,10 +170,16 @@
+ 		.sta_add = mt76x02_sta_add,
+ 		.sta_remove = mt76x02_sta_remove,
+ 	};
++	const struct firmware *fw;
+ 	struct mt76x02_dev *dev;
+ 	struct mt76_dev *mdev;
+ 	int ret;
+ 
++	/* Not there yet: try again when the root file system is mounted. */
++	if (firmware_request_nowarn(&fw, MT7610E_FIRMWARE, &pdev->dev))
++		return -ENODEV;
++	release_firmware(fw);
++
+ 	ret = pcim_enable_device(pdev);
+ 	if (ret)
+ 		return ret;
