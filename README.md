@@ -1,10 +1,9 @@
 # Jensen AL2400AC firmware
 
-New firmware for the Jensen AirLink AL2400AC Wi-Fi extender (also sold as
-Edimax EW7336RPC). Download one file and upload it in the web page of the
+New firmware for the Jensen AirLink AL2400AC Wi-Fi extender. Download one file and upload it in the web page of the
 device. You need nothing but a web browser.
 
-This is an unofficial project. It is not made or supported by Jensen or Edimax.
+This is an unofficial project. It is not made or supported by Jensen.
 
 ## [Download version 0.4.0](https://github.com/Frema01/jensen-al2400ac/raw/main/download/jensen-al2400ac-0.4.0.bin)
 
